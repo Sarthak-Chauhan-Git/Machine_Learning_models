@@ -1,4 +1,6 @@
+import argparse
 import os
+from pathlib import Path
 import numpy as np
 import librosa
 from sklearn.model_selection import train_test_split
@@ -36,7 +38,14 @@ def load_dataset(data_path):
     return np.array(features), np.array(labels)
 
 # Load dataset
-data_path = 'E:\\Machine learning\\MusicGenreClassification\\GZNAT-music-dataset\\Data\\genres_original'  # Update this path
+ROOT = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser(description="Exploratory audio genre classifier")
+parser.add_argument("--data-dir", type=Path, default=ROOT / "GZNAT-music-dataset" / "Data" / "genres_original")
+parser.add_argument("--test-file", type=Path, default=None, help="Optional audio file you are authorized to use")
+args = parser.parse_args()
+data_path = args.data_dir
+if not data_path.is_dir():
+    parser.error(f"Data directory not found: {data_path}")
 X, y = load_dataset(data_path)
 
 if len(X) == 0:
@@ -84,8 +93,12 @@ else:
     print(f' Best Model: {best_model} with accuracy: {best_accuracy:.2%}')  # Format as percentage
     print("==============================\n")
 
-    # Predict the genre of the test file
-    test_file_path = 'Test_r.wav'  # Update this path to the location of your test file
+    # Inference is optional; only use an audio file you have permission to use.
+    if args.test_file is None:
+        raise SystemExit(0)
+    test_file_path = args.test_file
+    if not test_file_path.is_file():
+        parser.error(f"Test audio not found: {test_file_path}")
     test_features = extract_features(test_file_path).reshape(1, -1)
     test_features = scaler.transform(test_features)  # Scale the test features
 
